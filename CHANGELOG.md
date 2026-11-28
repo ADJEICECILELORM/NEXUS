@@ -2,6 +2,19 @@
 
 All notable changes to NEXUS. Dates are UTC.
 
+## 0.12 — ORACLE goes free-tier (2026-11-28)
+
+- ORACLE no longer requires a paid key. `nexus/oracle/llm.py` gains a Gemini
+  client (Google AI Studio free tier, no credit card) and a generic
+  OpenAI-compatible client (Groq / OpenRouter free models / Ollama).
+- `llm_from_env()` auto-selects by whichever key exists (Anthropic > Gemini >
+  OpenAI-compatible); `ORACLE_MODEL` overrides, model string recorded per
+  forecast; provider/model switch = new phase, scores never pool (D6 note
+  added to DECISIONS, labeled).
+- Workflow passes GEMINI_API_KEY / OPENAI_API_KEY / OPENAI_BASE_URL /
+  ORACLE_MODEL secrets; still silently skips when no key is present.
+- Tests: **83 passing**.
+
 ## 0.11 — ORACLE scorecard (2026-11-28)
 
 - **D6 pre-registered** in `docs/DECISIONS.md` BEFORE any forecast: unanchored

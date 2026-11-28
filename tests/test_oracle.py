@@ -13,10 +13,13 @@ from nexus.oracle import scorecard
 from nexus.oracle.llm import (
     AnthropicClient,
     FakeLlm,
+    GeminiClient,
+    OpenAICompatClient,
     LlmError,
     build_prompt,
     parse_probability,
 )
+from nexus.oracle.scorecard import llm_from_env
 from nexus.polymarket.gamma import Market
 
 NOW = datetime(2026, 11, 28, 12, 0, 0, tzinfo=timezone.utc)
@@ -146,6 +149,81 @@ def test_anthropic_client_retries_on_500(monkeypatch):
     with pytest.raises(LlmError):
         client.forecast("Q", "")
     assert calls["n"] == 3
+
+
+def _fake_reply(body: str):
+    class R:
+        def read(self):
+            return body.encode()
+        def __enter__(self):
+            return self
+        def __exit__(self, *a):
+            return False
+    return R
+
+
+def test_gemini_client_request_and_parse(monkeypatch):
+    captured = {}
+
+    def urlopen(request, timeout=None):
+        captured["url"] = request.full_url
+        captured["headers"] = {k.lower(): v for k, v in request.header_items()}
+        captured["body"] = json.loads(request.data.decode())
+        return _fake_reply(json.dumps(
+            {"candidates": [{"content": {"parts": [{"text": "PROBABILITY: 0.61"}]}}]}
+        ))()
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    client = GeminiClient(api_key="g-key", model="gemini-test")
+    assert client.forecast("Will X?", "Rules.") == pytest.approx(0.61)
+    assert "models/gemini-test:generateContent" in captured["url"]
+    assert captured["headers"]["x-goog-api-key"] == "g-key"
+    assert "Will X?" in captured["body"]["contents"][0]["parts"][0]["text"]
+
+
+def test_openai_compat_client_request_and_parse(monkeypatch):
+    captured = {}
+
+    def urlopen(request, timeout=None):
+        captured["url"] = request.full_url
+        captured["headers"] = {k.lower(): v for k, v in request.header_items()}
+        captured["body"] = json.loads(request.data.decode())
+        return _fake_reply(json.dumps(
+            {"choices": [{"message": {"content": "PROBABILITY: 0.44"}}]}
+        ))()
+
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    client = OpenAICompatClient(api_key="o-key", model="llama-test",
+                                base_url="https://api.example.com/v1/")
+    assert client.forecast("Will X?", "Rules.") == pytest.approx(0.44)
+    assert captured["url"] == "https://api.example.com/v1/chat/completions"
+    assert captured["headers"]["authorization"] == "Bearer o-key"
+    assert captured["body"]["model"] == "llama-test"
+
+
+def test_llm_from_env_priority(monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    llm, model, provider = llm_from_env()
+    assert llm is None and provider == ""
+
+    monkeypatch.setenv("GEMINI_API_KEY", "g")
+    llm, model, provider = llm_from_env()
+    assert provider == "gemini" and model == "gemini-2.0-flash"
+
+    monkeypatch.setenv("OPENAI_API_KEY", "o")
+    llm, model, provider = llm_from_env()
+    assert provider == "gemini"  # gemini still wins by priority
+
+    monkeypatch.delenv("GEMINI_API_KEY")
+    llm, model, provider = llm_from_env()
+    assert provider == "openai-compat" and "llama" in model
+
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "a")
+    monkeypatch.setenv("ORACLE_MODEL", "custom-model")
+    llm, model, provider = llm_from_env()
+    assert provider == "anthropic" and model == "custom-model"
 
 
 # ---------------------------------------------------------------- forecast pass

@@ -38,7 +38,7 @@ passes. Evidence lives in `docs/FINDINGS.md`; decisions in `docs/DECISIONS.md`.
 - [ ] ORACLE authority gate: Brier < market's on ≥100 live forecasts
 - [x] ORACLE scorecard built + D6 pre-registered: daily forecasts logged
       + scored vs market in hb1-daily chain; forecast step auto-skips until
-      the operator adds the ANTHROPIC_API_KEY repo secret (2026-11-28)
+      the operator adds a free-tier LLM key: GEMINI_API_KEY (Google AI Studio, no credit card), OPENAI_API_KEY (Groq/OpenRouter), or ANTHROPIC_API_KEY (2026-11-28)
 - [ ] ORACLE data collection (running once key is added; ~4-6 weeks to
       n=100 settled forecasts at the D2 window's turnover)
 
