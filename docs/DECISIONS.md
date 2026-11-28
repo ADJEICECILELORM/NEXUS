@@ -203,3 +203,12 @@ the daily chain skips the step silently; nothing else is blocked on it.
 **Falsifiability.** This decision is committed before the first forecast is
 made. If ORACLE is later described anywhere as "validated" without a D6 PASS
 line in FINDINGS, that claim is void per the header rule.
+
+### D6 provider note (2026-11-28, labeled POST-HOC — committed before any forecast exists)
+
+D6 never fixed a provider and none has run yet. Clarification: the provider is
+whichever key the operator supplies (Gemini free tier / Groq / OpenRouter /
+Anthropic), the exact model string is recorded on every forecast row, and per
+D6's model rule a provider/model switch starts a new phase whose scores never
+pool with another's. The first model that accumulates settled forecasts is
+"phase 1"; its identity is whatever that recorded string turns out to be.

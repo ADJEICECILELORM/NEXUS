@@ -20,7 +20,39 @@ from datetime import datetime, timedelta, timezone
 from typing import Iterable, Optional, Sequence
 
 from nexus.journal import Journal
-from nexus.oracle.llm import AnthropicClient, LlmClient, LlmError, DEFAULT_MODEL
+from nexus.oracle.llm import (
+    AnthropicClient,
+    GeminiClient,
+    OpenAICompatClient,
+    LlmClient,
+    LlmError,
+    DEFAULT_GEMINI_MODEL,
+    DEFAULT_MODEL,
+    DEFAULT_OPENAI_MODEL,
+)
+
+
+def llm_from_env() -> tuple[LlmClient | None, str, str]:
+    """Pick a provider by whichever key exists. Returns (client, model, provider).
+
+    Priority: Anthropic, Gemini (free tier), OpenAI-compatible (Groq/
+    OpenRouter/Ollama). D6: the model is recorded per forecast; switching
+    provider/model starts a new phase and scores never pool.
+    """
+    key = os.environ.get("ANTHROPIC_API_KEY", "")
+    if key:
+        model = os.environ.get("ORACLE_MODEL", DEFAULT_MODEL)
+        return AnthropicClient(api_key=key, model=model), model, "anthropic"
+    key = os.environ.get("GEMINI_API_KEY", "")
+    if key:
+        model = os.environ.get("ORACLE_MODEL", DEFAULT_GEMINI_MODEL)
+        return GeminiClient(api_key=key, model=model), model, "gemini"
+    key = os.environ.get("OPENAI_API_KEY", "")
+    if key:
+        model = os.environ.get("ORACLE_MODEL", DEFAULT_OPENAI_MODEL)
+        base = os.environ.get("OPENAI_BASE_URL", "https://api.groq.com/openai/v1")
+        return OpenAICompatClient(api_key=key, model=model, base_url=base), model, "openai-compat"
+    return None, "", ""
 from nexus.paper.aegis import theme_of
 from nexus.paper.hb1_harness import LAG_TOLERANCE_DAYS, PRIMARY_LAG_DAYS, parse_end_date
 from nexus.polymarket.clob import ClobPublicClient
@@ -314,24 +346,28 @@ def main() -> None:
     parser.add_argument("--journal", default="data/oracle.jsonl")
     parser.add_argument("--gamma-journal", default="data/hb1_paper.jsonl",
                         help="unused; kept for symmetry")
-    parser.add_argument("--api-key-env", default="ANTHROPIC_API_KEY")
     parser.add_argument("--api-key", default=None)
-    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--model", default=None,
+                        help="override ORACLE_MODEL; defaults per provider")
     parser.add_argument("--max-forecasts", type=int, default=MAX_FORECASTS_PER_DAY)
     args = parser.parse_args()
 
     if args.command == "forecast":
-        api_key = args.api_key or os.environ.get(args.api_key_env, "")
-        if not api_key:
-            print("ORACLE: no API key found — skipping forecast pass (D6 cost guard)")
+        llm, model, provider = llm_from_env()
+        if llm is None:
+            print("ORACLE: no API key found — skipping forecast pass (D6 cost guard). "
+                  "Set GEMINI_API_KEY (free tier), OPENAI_API_KEY, or ANTHROPIC_API_KEY.")
             return
+        if args.model:
+            model = args.model
         gamma = GammaClient()
         clob = ClobPublicClient()
-        llm = AnthropicClient(api_key=api_key, model=args.model)
         summary = run_forecasts(
             gamma, clob, llm, Journal(args.journal),
-            model=args.model, max_forecasts=args.max_forecasts,
+            model=model, max_forecasts=args.max_forecasts,
         )
+        summary["provider"] = provider
+        summary["model"] = model
         print(json.dumps(summary, indent=1))
     elif args.command == "score":
         summary = score_settled(GammaClient(), Journal(args.journal))
