@@ -39,18 +39,20 @@ def llm_from_env() -> tuple[LlmClient | None, str, str]:
     OpenRouter/Ollama). D6: the model is recorded per forecast; switching
     provider/model starts a new phase and scores never pool.
     """
+    # NOTE: GitHub Actions sets a secret env var to the EMPTY STRING when the
+    # secret is absent, so defaults must use `or`, not two-arg get().
     key = os.environ.get("ANTHROPIC_API_KEY", "")
     if key:
-        model = os.environ.get("ORACLE_MODEL", DEFAULT_MODEL)
+        model = os.environ.get("ORACLE_MODEL") or DEFAULT_MODEL
         return AnthropicClient(api_key=key, model=model), model, "anthropic"
     key = os.environ.get("GEMINI_API_KEY", "")
     if key:
-        model = os.environ.get("ORACLE_MODEL", DEFAULT_GEMINI_MODEL)
+        model = os.environ.get("ORACLE_MODEL") or DEFAULT_GEMINI_MODEL
         return GeminiClient(api_key=key, model=model), model, "gemini"
     key = os.environ.get("OPENAI_API_KEY", "")
     if key:
-        model = os.environ.get("ORACLE_MODEL", DEFAULT_OPENAI_MODEL)
-        base = os.environ.get("OPENAI_BASE_URL", "https://api.groq.com/openai/v1")
+        model = os.environ.get("ORACLE_MODEL") or DEFAULT_OPENAI_MODEL
+        base = os.environ.get("OPENAI_BASE_URL") or "https://api.groq.com/openai/v1"
         return OpenAICompatClient(api_key=key, model=model, base_url=base), model, "openai-compat"
     return None, "", ""
 from nexus.paper.aegis import theme_of
@@ -122,7 +124,18 @@ def run_forecasts(
             summary["skipped_today"] += 1
             continue
 
-        yes_token = market.clob_token_ids[0]
+        # Track the token labeled "Yes" when the market has Yes/No outcomes.
+        # Bug-hunt 2026-11-28: live scan found markets whose outcomes are team
+        # names (['Imperial', 'PVISION']) - tokens[0] is NOT always YES, and
+        # some markets have no Yes/No at all. We then track outcomes[0] and
+        # tell the LLM exactly what that side means.
+        labels = [str(o).strip().lower() for o in market.outcomes]
+        idx = labels.index("yes") if "yes" in labels else 0
+        if idx >= len(market.clob_token_ids):
+            continue
+        yes_token = market.clob_token_ids[idx]
+        outcome_label = (market.outcomes[idx]
+                         if idx < len(market.outcomes) else None)
         try:
             market_prob = clob.get_midpoint(yes_token)
         except Exception:
@@ -132,6 +145,10 @@ def run_forecasts(
             continue
 
         rules = str(market.raw.get("description") or "")
+        if outcome_label and outcome_label.strip().lower() != "yes":
+            rules += (f"\nNOTE: the YES side of this market is the outcome "
+                      f"labeled '{outcome_label}'. Forecast the probability "
+                      f"that '{outcome_label}' wins.")
         try:
             llm_prob = float(llm.forecast(market.question, rules))
         except (LlmError, ValueError) as exc:
@@ -149,6 +166,7 @@ def run_forecasts(
             "condition_id": market.condition_id,
             "question": market.question,
             "yes_token_id": yes_token,
+            "outcome_label": outcome_label,
             "end_date": market.end_date,
             "llm_prob": round(llm_prob, 6),
             "market_prob": round(float(market_prob), 6),
