@@ -116,6 +116,10 @@ class PaperEngine:
         Settlement semantics: a held share sells at the bid; resolution
         settlement (win -> 1.0, lose -> 0.0) is ``settle()``.
         """
+        if shares <= 0:
+            # bug-hunt 2026-11-28: 0/negative size reached fill_from_book and
+            # raised ValueError, crashing the whole run instead of rejecting.
+            return self._reject(token_id, "non_positive_size", shares)
         pos = self.account.positions.get(token_id)
         if pos is None or pos.shares < shares - 1e-12:
             return self._reject(token_id, "no_position", shares)
