@@ -10,11 +10,11 @@ D2 assumed half-spread: **0.002** (pre-registered).
 
 | metric | n | min | median | mean | max |
 |---|---|---|---|---|---|
-| half-spread | 24 | 0.0005 | 0.0045 | 0.008479 | 0.0235 |
-| $100 slippage | 24 | 0.0005 | 0.005522 | 0.009491 | 0.0235 |
-| ask depth (USD) | 24 | 203.37 | 1411.54 | 10912.61 | 88944.27 |
+| half-spread | 61 | 0.0005 | 0.0045 | 0.00759 | 0.0235 |
+| $100 slippage | 59 | 0.0005 | 0.0057 | 0.008889 | 0.02705 |
+| ask depth (USD) | 61 | 0.93 | 3270.64 | 17650.926557 | 132323.26 |
 
-Decisions: 24 | entered: 14 | rejected: 3
+Decisions: 61 | entered: 20 | rejected: 3
 
 ## By day
 
@@ -24,6 +24,7 @@ Decisions: 24 | entered: 14 | rejected: 3
 | 2026-11-28 | 6 | 0.018 | 0.018 | 1411.54 |
 | 2026-12-01 | 13 | 0.0015 | 0.002077 | 1121.84 |
 | 2026-12-08 | 4 | 0.011 | 0.01225 | 1328.91 |
+| 2026-12-10 | 37 | 0.005 | 0.008484 | 3826.56 |
 
 Median half-spread is **2.2x** the D2 assumption. If this persists as n grows, a labeled D-amendment re-grades F3 at measured costs per the D4/D5 pattern - no claims move until then.
 
