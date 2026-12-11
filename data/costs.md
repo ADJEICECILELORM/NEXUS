@@ -10,11 +10,11 @@ D2 assumed half-spread: **0.002** (pre-registered).
 
 | metric | n | min | median | mean | max |
 |---|---|---|---|---|---|
-| half-spread | 61 | 0.0005 | 0.0045 | 0.00759 | 0.0235 |
-| $100 slippage | 59 | 0.0005 | 0.0057 | 0.008889 | 0.02705 |
-| ask depth (USD) | 61 | 0.93 | 3270.64 | 17650.926557 | 132323.26 |
+| half-spread | 102 | 0.0005 | 0.01075 | 0.009328 | 0.0235 |
+| $100 slippage | 96 | 0.0005 | 0.012 | 0.010259 | 0.02705 |
+| ask depth (USD) | 102 | 0.93 | 2863.15 | 12077.891569 | 132323.26 |
 
-Decisions: 61 | entered: 20 | rejected: 3
+Decisions: 102 | entered: 20 | rejected: 3
 
 ## By day
 
@@ -25,6 +25,7 @@ Decisions: 61 | entered: 20 | rejected: 3
 | 2026-12-01 | 13 | 0.0015 | 0.002077 | 1121.84 |
 | 2026-12-08 | 4 | 0.011 | 0.01225 | 1328.91 |
 | 2026-12-10 | 37 | 0.005 | 0.008484 | 3826.56 |
+| 2026-12-11 | 41 | 0.013 | 0.0131 | 2805.19 |
 
-Median half-spread is **2.2x** the D2 assumption. If this persists as n grows, a labeled D-amendment re-grades F3 at measured costs per the D4/D5 pattern - no claims move until then.
+Median half-spread is **5.4x** the D2 assumption. If this persists as n grows, a labeled D-amendment re-grades F3 at measured costs per the D4/D5 pattern - no claims move until then.
 
