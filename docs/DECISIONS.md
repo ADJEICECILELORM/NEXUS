@@ -212,3 +212,48 @@ Anthropic), the exact model string is recorded on every forecast row, and per
 D6's model rule a provider/model switch starts a new phase whose scores never
 pool with another's. The first model that accumulates settled forecasts is
 "phase 1"; its identity is whatever that recorded string turns out to be.
+
+---
+
+## D7 — H-B1 evidence protocol (2026-12-27, BEFORE any verdict is issued)
+
+**Context.** Settlement repair (Mission 027) made realized outcomes flow for
+the first time: 20 positions settled, 20 wins, +$27.16. H-B1 (D2) buys the
+leading token at price p ≥ 0.97 and holds to resolution; a win returns
+1 − p per share, a loss returns −p. The breakeven win rate therefore equals
+the entry price itself (entry 0.98 → must win ≥ 98% of the time). Early
+win-rate streaks are indistinguishable from luck; without a fixed protocol,
+the operator will read noise as edge (the universal failure mode in the
+public Polymarket bot graveyard).
+
+**Decision.** All settled H-B1 trades are summarized by
+`nexus/paper/evidence.py` under this fixed protocol:
+
+1. **Population.** Every `hb1_settlement` journal record, matched to its
+   originating `hb1_decision` (outcome `filled`, same `token_id`) for the
+   entry price. Trades without a matching entry decision count for PnL but
+   are excluded from win-rate statistics (counted separately as
+   `unmatched`).
+2. **Breakeven win rate** = mean entry price of matched settled trades
+   (per-share fee included in cost basis; the approximation is stated in
+   every report).
+3. **Interval.** Wilson score interval on the win rate, z = 1.96 (95%),
+   two-sided; only the lower bound is used.
+4. **Verdict rules (fixed, no tuning):**
+   - `n < 30` matched settled trades → **INSUFFICIENT**
+   - lower bound ≥ breakeven → **PROVISIONAL EDGE**
+   - otherwise → **NO EVIDENCE OF EDGE YET**
+   These three strings are the only verdicts. No other phrasing is
+   authoritative.
+5. **Skew disclosure.** Every report states the worst single loss and the
+   average win, because H-B1's payoff is asymmetric (many small wins, rare
+   large losses); a high win rate alone is not evidence.
+6. **Zero authority.** This protocol is descriptive monitoring. It gates no
+   trades, changes no sizing, and stops nothing. It exists so that when the
+   operator reads the record, the honest sentence is already written. Any
+   action taken *because of* an H-B1 verdict (amendment, kill, scale-up)
+   requires its own pre-registered decision first.
+
+**Falsifiability.** Committed before the first verdict was rendered. If any
+document quotes an H-B1 verdict with different thresholds than the ones
+above, that claim is void per the header rule.
