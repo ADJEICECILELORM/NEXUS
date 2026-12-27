@@ -2,6 +2,25 @@
 
 All notable changes to NEXUS. Dates are UTC.
 
+## 0.14 — Evidence report (D7) + daily digest (2026-12-27, Mission 028)
+
+- **D7 pre-registered** in docs/DECISIONS.md BEFORE any verdict: H-B1
+  evidence protocol — breakeven win rate = mean entry price (entry 0.98
+  requires winning 98% of the time), Wilson 95% lower bound (z = 1.96),
+  fixed verdicts only: INSUFFICIENT (n < 30) / PROVISIONAL EDGE (lower
+  bound >= breakeven) / NO EVIDENCE OF EDGE YET. Skew disclosure mandatory
+  (worst loss vs average win). Zero authority — descriptive monitoring.
+- `nexus/paper/evidence.py`: settled-trade extraction (matches
+  `hb1_settlement` to its originating `filled` decision; engine `settle`
+  duplicates ignored), Wilson bound, verdict, markdown rendering.
+- `nexus/paper/digest.py`: one-page daily newspaper (account, last-24h
+  decision counts, D7 evidence, ORACLE status) written to
+  `data/digest.md`; wired into hb1-daily and committed to the state branch.
+- Live verification on the real journal: 20/20 wins at mean entry 0.9842 →
+  Wilson lower bound 0.9014, margin −8.3% → **INSUFFICIENT**. The streak is
+  formally not evidence, exactly as D7 intends.
+- Tests: **129 passing** (18 new).
+
 ## 0.13 — Settlement repair: CLOB fallback + fail-loud (2026-12-27, Mission 027)
 
 - **Defect found and fixed**: the settlement watcher had never settled a

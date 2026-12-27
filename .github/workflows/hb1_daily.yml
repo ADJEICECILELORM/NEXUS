@@ -76,11 +76,14 @@ jobs:
       - name: Cost report (measured executable costs in the H-B1 zone)
         run: python -m nexus.paper.cost_report --journal data/hb1_paper.jsonl --markdown > data/costs.md
 
+      - name: Daily digest (account + evidence + ORACLE in one page)
+        run: python -m nexus.paper.digest --journal data/hb1_paper.jsonl --account data/hb1_account.json --oracle-report data/oracle_report.md --out data/digest.md
+
       - name: Commit state
         run: |
           git config user.name "nexus-paper-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add -f data/hb1_paper.jsonl data/hb1_account.json data/hb1_aegis.json data/costs.md
+          git add -f data/hb1_paper.jsonl data/hb1_account.json data/hb1_aegis.json data/costs.md data/digest.md
           git add -f data/oracle.jsonl 2>/dev/null || true
           git add -f data/oracle_report.md 2>/dev/null || true
           git diff --cached --quiet && echo "no changes" && exit 0
