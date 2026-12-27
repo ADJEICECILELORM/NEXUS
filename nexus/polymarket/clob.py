@@ -109,6 +109,24 @@ class ClobPublicClient:
                 return None
         return None
 
+    def get_market(self, condition_id: str) -> dict:
+        """Exact market lookup by condition id (read-only, no auth).
+
+        Verified live 2026-12-27: ``/markets/{condition_id}`` accepts the
+        condition id stored by the H-B1 harness verbatim and returns the
+        question, ``closed`` flag, and per-token ``winner``/``price`` flags
+        once resolved. Raises PublicApiError on any non-2xx/4xx hard failure
+        (via HttpJsonClient); returns the raw payload dict on success.
+        """
+        if not condition_id or not isinstance(condition_id, str):
+            raise PublicApiError(f"invalid condition id: {condition_id!r}")
+        data = self.http.get(f"/markets/{condition_id}")
+        if not isinstance(data, dict):
+            raise PublicApiError(
+                f"CLOB market {condition_id} payload not a dict: {type(data)!r}"
+            )
+        return data
+
     def get_midpoint(self, token_id: str) -> float | None:
         data = self.http.get("/midpoint", {"token_id": token_id})
         if isinstance(data, dict) and "mid" in data:
