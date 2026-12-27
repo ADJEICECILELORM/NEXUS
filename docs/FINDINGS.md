@@ -253,3 +253,37 @@ Full table in `docs/RESEARCH.md`. Notable: v1 Data API retired (HTTP 410);
 keyset pagination requires `after_cursor`; `/events` limit>50 requires gzip;
 error bodies are gzipped; fee schedule on newer markets is taker-only 5% of
 min(p, 1−p).
+
+## F7 — AEGIS-block book counterfactual: December had no tail, so the cap only cost comfort money (2026-12-27, POST-HOC, zero authority)
+
+**Question.** Mission 027 made outcomes flow; 82 candidates were AEGIS-blocked
+(50 `max_open_positions`, 31 `theme_overexposure:other`, 1 mixed) and 3
+rejected (`position_cap`) while 20 entered. Did the caps cost or save money?
+
+**Method (one-off, post-hoc).** Resolve every blocked candidate's market via
+CLOB `/markets/{condition_id}` (81/82 closed and resolvable) and score the
+trade the harness would have taken: $200 notional at the journal's recorded
+entry price; win = 200·(1−p)/p, loss = −200.
+
+**Result.** The blocked book would ALSO have gone **81/81 wins**, counterfactual
+**+$244.30** (+$224.75 restricted to the 71 fillable candidates with book depth
+≥ $200; 10 were never fillable — depth $9.99–$110). Entered book: 20/20,
++$27.16. Entry prices statistically identical (entered mean 0.9842, blocked
+0.9852).
+
+**Reading — deliberately conservative.**
+1. **This is not evidence against the caps.** 101 resolved favorites in one
+   month with zero flips says "December was quiet," not "0.99 favorites never
+   flip." F2 already showed flips concentrate at ≤3d to resolution; the cap's
+   entire job is the month when one ceasefire/AI-launch favorite flips and
+   wipes ~66 wins. One quiet month cannot price that tail.
+2. **What it does show:** (a) the D2 lag window is currently rich enough that
+   the binding constraint is position count, not candidate quality — blocked
+   candidates are statistically the same bet as entered ones; (b)
+   `theme_overexposure` blocked 31 strip rungs of the same crypto events —
+   real concentration risk, correctly suppressed; (c) ~12% of candidates sit
+   in corners too thin to fill, so headline "82 blocked opportunities"
+   overstates the real opportunity by roughly that much.
+3. **No action taken.** Any cap change would be a pre-registered decision
+   (with a sizing rule, not a bigger cap) and needs months, not one December.
+   Recorded so the question is answered in writing instead of in feelings.
