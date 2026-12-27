@@ -2,6 +2,32 @@
 
 All notable changes to NEXUS. Dates are UTC.
 
+## 0.13 — Settlement repair: CLOB fallback + fail-loud (2026-12-27, Mission 027)
+
+- **Defect found and fixed**: the settlement watcher had never settled a
+  single position. Polymarket stopped honoring Gamma's condition-id filters
+  (`/markets?condition_ids=...` returns an empty list even for markets Gamma
+  itself serves - verified live 2026-12-27), and the watcher swallowed the
+  empty lookups: every daily run stayed green with `lookup_failed: 20` and
+  `realized_pnl: 0.0` while positions expired uncredited.
+- `nexus/polymarket/clob.py`: new `ClobPublicClient.get_market(condition_id)`
+  - exact read-only lookup by the stored condition id. Verified live against
+    held positions: the endpoint accepts them verbatim and returns per-token
+    `winner` flags on resolution.
+- `nexus/paper/settlement.py`: new `resolution_from_clob_market()` (fail-closed:
+  requires `closed: True`, boolean `winner`, final 1.0/0.0 prices consistent
+  with the winner flags; anything ambiguous stays open). `settle_pending()`
+  tries Gamma first (unchanged), falls back to CLOB when Gamma yields nothing,
+  and records `resolved_via` (`gamma`|`clob`) in each `hb1_settlement` journal
+  entry plus a `resolved_via_clob` summary count.
+- **Fail loud (the real fix)**: `main()` now exits 2 when `lookup_failed > 0`
+  (after saving progress) - a settlement gap is a red Actions run, never a
+  silent green one again.
+- Live verification on a copy of the real state: 20/20 held positions resolved
+  via CLOB, 20/20 settled, **realized pnl +$27.16** (20 wins, 0 losses, all at
+  final price 1.0) - NEXUS's first settled evidence for H-B1.
+- Tests: **111 passing** (17 new in `tests/test_settlement_clob.py`).
+
 ## 0.12 — ORACLE goes free-tier (2026-11-28)
 
 - ORACLE no longer requires a paid key. `nexus/oracle/llm.py` gains a Gemini
