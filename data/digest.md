@@ -1,4 +1,4 @@
-# NEXUS daily digest — 2026-12-31 20:24 UTC
+# NEXUS daily digest — 2027-01-01 20:40 UTC
 
 Descriptive summary of the paper record. Places no orders, gates nothing.
 
